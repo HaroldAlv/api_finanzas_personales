@@ -8,6 +8,15 @@ from .financial import (
     FixedIncome,
     FixedIncomePayment,
 )
+from .reconciliation import (
+    BankMovement,
+    BankStatement,
+    CategorizationRule,
+    ConceptMemory,
+    Payee,
+    PayeeKey,
+    PayeeRule,
+)
 
 __all__ = [
     "TenantBaseModel",
@@ -18,4 +27,11 @@ __all__ = [
     "Debt",
     "FixedIncome",
     "FixedIncomePayment",
+    "BankMovement",
+    "BankStatement",
+    "CategorizationRule",
+    "ConceptMemory",
+    "Payee",
+    "PayeeKey",
+    "PayeeRule",
 ]

@@ -20,6 +20,14 @@ class TransactionCreate(BaseModel):
     id_from_account: Optional[int] = None               # FK optional
     id_destination_account: Optional[int] = None        # FK optional
     category_id: Optional[int] = None
+    # Campos genéricos (opcionales) para registro manual asistido
+    concept_raw: Optional[str] = None
+    destination_key: Optional[str] = None
+    destination_entity: Optional[str] = None
+    cost: Optional[float] = None
+    source_platform: Optional[str] = None
+    source_reference: Optional[str] = None
+    payee_id: Optional[int] = None
 
 class TransactionUpdate(BaseModel):
     """Actualización de transacción."""
@@ -32,6 +40,14 @@ class TransactionUpdate(BaseModel):
     id_from_account: Optional[int] = None
     id_destination_account: Optional[int] = None
     category_id: Optional[int] = None
+    concept_raw: Optional[str] = None
+    destination_key: Optional[str] = None
+    destination_entity: Optional[str] = None
+    cost: Optional[float] = None
+    source_platform: Optional[str] = None
+    source_reference: Optional[str] = None
+    payee_id: Optional[int] = None
+    reconciliation_status: Optional[str] = None
 
 # --- Responses ---
 class TransactionResponse(BaseModel):
@@ -50,6 +66,16 @@ class TransactionResponse(BaseModel):
     category_id: Optional[int] = None
     batch_id: Optional[int] = None
     is_active: bool
+    # Extracción genérica
+    concept_raw: Optional[str] = None
+    destination_key: Optional[str] = None
+    destination_entity: Optional[str] = None
+    cost: Optional[float] = None
+    source_platform: Optional[str] = None
+    source_reference: Optional[str] = None
+    payee_id: Optional[int] = None
+    extraction_confidence: Optional[float] = None
+    reconciliation_status: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -60,3 +86,4 @@ class SmartIngestionResponse(BaseModel):
     ai_confidence: float
     raw_extraction: dict
     message: str
+    deduplicated: bool = False

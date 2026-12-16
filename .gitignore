@@ -22,7 +22,11 @@ __pycache__/
 
 # Base de datos local
 *.db
+*.db.*
 *.sqlite3
+
+# Archivos subidos (comprobantes personales)
+app/data/uploads/
 
 # PyInstaller
 dist/
@@ -59,3 +63,4 @@ engine.log
 py_version.python-version
 railway.toml
 .vscode
+.vs/

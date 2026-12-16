@@ -1,3 +1,4 @@
+import hashlib
 import os
 import uuid
 import aiofiles
@@ -5,6 +6,15 @@ from fastapi import UploadFile, HTTPException
 from app.core.config import settings
 
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "application/pdf"}
+
+
+def compute_sha256(file_path: str) -> str:
+    """Hash del archivo, usado para deduplicar reenvíos del mismo comprobante."""
+    hasher = hashlib.sha256()
+    with open(file_path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            hasher.update(chunk)
+    return hasher.hexdigest()
 
 async def save_upload_file(upload_file: UploadFile, tenant_id: str) -> str:
     """

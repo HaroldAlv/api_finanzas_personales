@@ -21,35 +21,49 @@ SEED_ACCOUNTS = [
     {"name": "Ara",                  "type": "merchant"},
 ]
 
+# (nombre, tipo) — el tipo separa gasto, ingreso y transferencia en los reportes.
 SEED_CATEGORIES = [
-    {"name": "Alimentación"},
-    {"name": "Transporte"},
-    {"name": "Vivienda"},
-    {"name": "Servicios"},
-    {"name": "Ocio y Entretenimiento"},
-    {"name": "Salud"},
-    {"name": "Educación"},
-    {"name": "Ropa y Calzado"},
-    {"name": "Otros"},
+    # Gasto
+    {"name": "Alimentación",              "type": "expense"},
+    {"name": "Hogar",                     "type": "expense"},
+    {"name": "Aseo",                      "type": "expense"},
+    {"name": "Transporte",                "type": "expense"},
+    {"name": "Vivienda",                  "type": "expense"},
+    {"name": "Servicios",                 "type": "expense"},
+    {"name": "Ocio y Entretenimiento",    "type": "expense"},
+    {"name": "Salud",                     "type": "expense"},
+    {"name": "Educación",                 "type": "expense"},
+    {"name": "Ropa y Calzado",            "type": "expense"},
+    {"name": "Préstamos",                 "type": "expense"},
+    {"name": "Deudas",                    "type": "expense"},
+    {"name": "Otros",                     "type": "expense"},
+    # Ingreso
+    {"name": "Salario",                   "type": "income"},
+    {"name": "Intereses",                 "type": "income"},
+    {"name": "Otros ingresos",            "type": "income"},
+    # Transferencia (excluida de los totales)
+    {"name": "Transferencias internas",   "type": "transfer"},
 ]
 
+
 def run_seed(engine):
-    """Ejecuta el seed data inicial si las tablas están vacías."""
+    """Ejecuta el seed data inicial. Es idempotente."""
     with Session(engine) as session:
-        # Verificar e insertar Accounts
-        statement_accounts = select(Account)
-        accounts = session.exec(statement_accounts).first()
-        if not accounts:
+        # Cuentas
+        if not session.exec(select(Account)).first():
             for acc_data in SEED_ACCOUNTS:
-                new_acc = Account(**acc_data)
-                session.add(new_acc)
-            
-        # Verificar e insertar Categories
-        statement_categories = select(Category)
-        categories = session.exec(statement_categories).first()
-        if not categories:
-            for cat_data in SEED_CATEGORIES:
-                new_cat = Category(name=cat_data["name"], description="Categoría genérica generada por seed.")
-                session.add(new_cat)
-                
+                session.add(Account(**acc_data))
+
+        # Categorías: inserta solo las que faltan (permite agregar nuevas sin duplicar)
+        existing = {name for name in session.exec(select(Category.name)).all()}
+        for cat_data in SEED_CATEGORIES:
+            if cat_data["name"] not in existing:
+                session.add(
+                    Category(
+                        name=cat_data["name"],
+                        type=cat_data["type"],
+                        description="Categoría base generada por seed.",
+                    )
+                )
+
         session.commit()

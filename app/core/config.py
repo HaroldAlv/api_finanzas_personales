@@ -33,6 +33,13 @@ class Settings(BaseSettings):
 
     USE_MARKITDOWN: bool = True
     MARKITDOWN_MIN_CHARS: int = 50
+
+    # Contraseña de los extractos PDF (se configura en .env, nunca en el repo)
+    STATEMENT_PASSWORD: str = ""
+
+    # Llaves de cuentas propias (Nequi/Nu/etc.) para no confundirlas con terceros.
+    # Separadas por coma. Se comparan normalizadas (sin espacios ni guiones).
+    OWN_ACCOUNT_KEYS: str = "3222450443,@HAB909"
     
     model_config = SettingsConfigDict(env_file=str(_ENV_PATH), env_file_encoding="utf-8", extra="ignore")
 

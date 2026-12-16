@@ -6,7 +6,7 @@ from alembic import context
 from sqlmodel import SQLModel
 
 # Import models so they register with SQLModel.metadata
-from app.models import financial
+import app.models  # noqa: F401
 from app.core.config import settings
 from app.db.database import engine
 

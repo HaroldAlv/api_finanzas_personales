@@ -9,6 +9,7 @@
             "name": "Python Debugger: FastAPI",
             "type": "debugpy",
             "request": "launch",
+            "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
             "module": "uvicorn",
             "args": [
                 "app.main:app",

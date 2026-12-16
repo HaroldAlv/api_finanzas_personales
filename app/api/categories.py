@@ -38,7 +38,9 @@ def create_category(
     tenant_id: str = Depends(get_tenant_id),
 ):
     new_category = Category(
-        name=category_in.name, description=category_in.description
+        name=category_in.name,
+        description=category_in.description,
+        type=category_in.type,
     )
     session.add(new_category)
     session.commit()

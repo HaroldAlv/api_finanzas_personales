@@ -1,12 +1,15 @@
-import os
 import asyncio
-from typing import List
 from datetime import datetime
-from sqlmodel import Session
-from app.db.database import engine
-from app.models.financial import BatchIngestion, Transaction, Account
-from app.services.ai_extraction import extract_transaction_data
+from typing import List
+
+from sqlmodel import Session, select
+
 from app.core.config import settings
+from app.db.database import engine
+from app.models.financial import BatchIngestion, Transaction
+from app.services.ai_extraction import ExtractionError, extract_transaction_data
+from app.services.file_handler import compute_sha256
+
 
 async def process_batch(batch_id: int, file_paths: List[str], tenant_id: str, id_from_account: int):
     """
@@ -17,29 +20,57 @@ async def process_batch(batch_id: int, file_paths: List[str], tenant_id: str, id
         batch = session.get(BatchIngestion, batch_id)
         if not batch:
             return
-            
+
         total_processed = 0
         total_failed = 0
-        
+
         for file_path in file_paths:
             try:
-                # Extraer datos
+                file_hash = await asyncio.to_thread(compute_sha256, file_path)
+
+                # Dedup por archivo
+                existing = session.exec(
+                    select(Transaction).where(
+                        Transaction.tenant_id == tenant_id,
+                        Transaction.source_hash == file_hash,
+                        Transaction.is_active == True,
+                    )
+                ).first()
+                if existing:
+                    total_processed += 1
+                    continue
+
                 extraction = await extract_transaction_data(file_path, session, tenant_id)
-                
-                # Parsear fecha
-                try:
-                    tx_date = datetime.strptime(extraction.date, "%Y-%m-%d")
-                except ValueError:
-                    tx_date = datetime.utcnow()
-                    
-                # Crear transacción (usar IA sugerida si está disponible)
+
+                # Dedup por referencia del comprobante
+                if extraction.source_reference:
+                    duplicate = session.exec(
+                        select(Transaction).where(
+                            Transaction.tenant_id == tenant_id,
+                            Transaction.source_reference == extraction.source_reference,
+                            Transaction.is_active == True,
+                        )
+                    ).first()
+                    if duplicate:
+                        total_processed += 1
+                        continue
+
                 new_tx = Transaction(
                     amount=extraction.amount,
-                    date=tx_date,
+                    date=extraction.date,
                     name_destination=extraction.name_destination,
-                    name_from=settings.USER_FULL_NAME,
-                    description=extraction.description or extraction.name_destination,
-                    transaction_type="expense",
+                    name_from=extraction.name_from or settings.USER_FULL_NAME,
+                    description=extraction.description,
+                    transaction_type=extraction.transaction_type,
+                    concept_raw=extraction.concept_raw,
+                    destination_key=extraction.destination_key,
+                    destination_entity=extraction.destination_entity,
+                    cost=extraction.cost,
+                    source_platform=extraction.source_platform,
+                    source_reference=extraction.source_reference,
+                    source_hash=file_hash,
+                    extraction_confidence=extraction.confidence,
+                    raw_extraction=extraction.raw_response,
                     source="bulk",
                     original_file_path=file_path,
                     status="PendingReview",
@@ -47,15 +78,17 @@ async def process_batch(batch_id: int, file_paths: List[str], tenant_id: str, id
                     id_from_account=extraction.suggested_from_account_id or id_from_account,
                     id_destination_account=extraction.suggested_destination_account_id,
                     category_id=extraction.suggested_category_id,
-                    tenant_id=tenant_id
+                    tenant_id=tenant_id,
                 )
                 session.add(new_tx)
                 total_processed += 1
-            except Exception as e:
-                # Log error
-                print(f"Error procesando {file_path}: {str(e)}")
+            except ExtractionError as exc:
+                print(f"Extracción fallida para {file_path}: {exc}")
                 total_failed += 1
-                
+            except Exception as exc:
+                print(f"Error procesando {file_path}: {exc}")
+                total_failed += 1
+
         # Actualizar estado del lote
         batch.total_processed = total_processed
         batch.total_failed = total_failed
@@ -63,6 +96,6 @@ async def process_batch(batch_id: int, file_paths: List[str], tenant_id: str, id
         if total_failed == len(file_paths) and len(file_paths) > 0:
             batch.status = "Failed"
         batch.completed_at = datetime.utcnow()
-        
+
         session.add(batch)
         session.commit()
