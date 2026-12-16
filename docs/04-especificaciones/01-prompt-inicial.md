@@ -1,4 +1,14 @@
-Actúa como un Ingeniero de Software Senior y Arquitecto de Soluciones experto en Python, FastAPI e Inteligencia Artificial. Necesito estructurar el backend de un nuevo microservicio que se integrará a un ecosistema existente gobernado por un API Gateway en ASP.NET Core 9.0 con YARP, según las especificaciones técnicas globales del sistema (referenciadas en "contexto/DOCUMENTACION_GENERAL.md").
+# Prompt inicial
+
+> **Estado:** Histórico
+> **Última revisión:** 2026-12-15
+> **Código relacionado:** `app/main.py`, `app/core/`, `app/models/`
+
+> Este documento conserva el prompt con el que se originó el microservicio. No
+> describe necesariamente el estado actual del código; para eso ver
+> [Visión general](../02-arquitectura/vision-general.md).
+
+Actúa como un Ingeniero de Software Senior y Arquitecto de Soluciones experto en Python, FastAPI e Inteligencia Artificial. Necesito estructurar el backend de un nuevo microservicio que se integrará a un ecosistema existente gobernado por un API Gateway en ASP.NET Core 9.0 con YARP, según las especificaciones técnicas globales del sistema (referenciadas en [sistema-punto-kontable.md](../00-contexto/sistema-punto-kontable.md)).
 
 El microservicio se llamará "PersonalFinances" (Finanzas Personales).
 
@@ -12,7 +22,7 @@ El microservicio se llamará "PersonalFinances" (Finanzas Personales).
 ### 2. Reglas de Integración con el API Gateway (.NET 9.0)
 Este microservicio se ejecuta detrás de YARP. No gestiona login directo, sino que recibe peticiones autenticadas vía JWT Bearer Token. Debe implementar un middleware o dependencia de seguridad que:
 - Valide y decodifique el JWT (clave compartida).
-- Extraiga los claims requeridos en "DOCUMENTACION_GENERAL.md": `tenantId` (string/UUID), `role` (string) y `modules` (lista JSON).
+- Extraiga los claims requeridos en [sistema-punto-kontable.md](../00-contexto/sistema-punto-kontable.md): `tenantId` (string/UUID), `role` (string) y `modules` (lista JSON).
 - Verifique la autorización: el usuario debe tener el rol "SuperAdmin" o el módulo "personal-finances" en su lista de claims.
 - Inyecte el `tenantId` en el contexto de la petición para asegurar el Aislamiento Lógico Multi-Tenant en cada consulta a la base de datos.
 

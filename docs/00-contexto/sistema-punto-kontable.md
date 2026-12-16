@@ -1,6 +1,14 @@
 # API Gateway — Punto Kontable
 
+> **Estado:** Vigente (contexto externo)
+> **Última revisión:** 2026-12-15
+> **Código relacionado:** N/A — documentación del API Gateway (.NET), repositorio externo
+
 Documentación general de contexto para agentes de IA.
+
+> **Alcance:** este documento describe el **API Gateway del ecosistema**, no el
+> microservicio PersonalFinances. Aquí solo se documenta el contrato externo que
+> este servicio consume (JWT, claims, prefijos, multi-tenant).
 
 ## 1. Visión General
 

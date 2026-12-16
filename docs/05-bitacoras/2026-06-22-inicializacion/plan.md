@@ -1,6 +1,12 @@
 # PersonalFinances Microservice Implementation Plan
 
-This plan details the steps to initialize and build the "PersonalFinances" microservice in Python using FastAPI, adhering to the architecture described in `prompt_inicial.md` and the gateway documentation in `DOCUMENTACION_GENERAL.md`.
+> **Estado:** Histórico
+> **Última revisión:** 2026-12-15
+> **Código relacionado:** `app/main.py`, `app/core/`, `app/models/`
+
+> Plan de inicialización del microservicio. Se conserva como registro histórico.
+
+This plan details the steps to initialize and build the "PersonalFinances" microservice in Python using FastAPI, adhering to the architecture described in [01-prompt-inicial.md](../../04-especificaciones/01-prompt-inicial.md) and the gateway documentation in [sistema-punto-kontable.md](../../00-contexto/sistema-punto-kontable.md).
 
 ## Goal Description
 Create a new FastAPI microservice named "PersonalFinances" that integrates with the existing ASP.NET Core 9.0 API Gateway (YARP). The microservice will handle multi-tenant financial data, enforce soft-delete, and include endpoints for smart ingestion, bulk processing, reconciliation, and analytics. 

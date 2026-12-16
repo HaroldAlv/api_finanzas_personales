@@ -1,5 +1,11 @@
 # Walkthrough — Mejora de Modelos y Reglas de Negocio
 
+> **Estado:** Histórico
+> **Última revisión:** 2026-12-15
+> **Código relacionado:** `app/models/financial.py`, `app/db/migrations/`
+
+> Resultado de la sesión de modelos V2.
+
 La implementación del documento de especificaciones para las mejoras del esquema de la base de datos se ha completado con éxito.
 
 ## 🛠️ Cambios Realizados

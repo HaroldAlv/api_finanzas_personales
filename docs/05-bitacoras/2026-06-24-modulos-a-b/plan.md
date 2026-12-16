@@ -1,5 +1,11 @@
 # Implementación de Módulos 1 y 2 — Canal de Entrada Híbrido + Bulk Processing
 
+> **Estado:** Histórico
+> **Última revisión:** 2026-12-15
+> **Código relacionado:** `app/api/transactions.py`, `app/api/batch.py`, `app/services/`
+
+> Plan de la sesión de Módulos A y B. Se conserva como registro histórico.
+
 ## Contexto
 
 El microservicio **PersonalFinances** tiene su base inicializada (modelos, seguridad JWT, config, `main.py`). Ahora se necesita implementar los dos primeros módulos funcionales core:
@@ -38,7 +44,7 @@ Ambos módulos comparten la infraestructura de procesamiento IA y se complementa
 
 ### 1. Ajustes a Modelos Existentes
 
-#### [MODIFY] [financial.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/models/financial.py)
+#### [MODIFY] [financial.py](../../../app/models/financial.py)
 
 Cambios necesarios en los modelos SQLModel:
 
@@ -220,7 +226,7 @@ def process_batch(batch_id: int, files_data: List[bytes], filenames: List[str], 
 
 ### 6. Ajustes a Archivos Existentes
 
-#### [MODIFY] [config.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/core/config.py)
+#### [MODIFY] [config.py](../../../app/core/config.py)
 Agregar configuraciones de IA:
 ```python
 # AI Settings
@@ -235,7 +241,7 @@ MAX_FILE_SIZE_MB: int = 10
 UPLOAD_DIR: str = "data/uploads"
 ```
 
-#### [MODIFY] [main.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/main.py)
+#### [MODIFY] [main.py](../../../app/main.py)
 - Importar e incluir los nuevos routers:
 ```python
 from app.api.transactions import router as transactions_router
@@ -245,7 +251,7 @@ app.include_router(transactions_router)
 app.include_router(batch_router)
 ```
 
-#### [MODIFY] [requirements.txt](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/requirements.txt)
+#### [MODIFY] [requirements.txt](../../../requirements.txt)
 Agregar dependencias:
 ```
 openai>=1.30.0
@@ -255,14 +261,14 @@ Pillow>=10.0.0
 httpx>=0.27.0
 ```
 
-#### [MODIFY] [models/__init__.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/models/__init__.py)
+#### [MODIFY] [models/__init__.py](../../../app/models/__init__.py)
 Actualizar exports si se agregan campos/relaciones.
 
 ---
 
 ### 7. Documento de Endpoints para Frontend
 
-#### [NEW] `docs/API_ENDPOINTS_MODULOS_1_2.md`
+#### [NEW] `docs/03-api/modulos-a-b.md` (antes `docs/API_ENDPOINTS_MODULOS_1_2.md`)
 Archivo markdown con la referencia completa de endpoints, payloads, responses y flujos para el equipo de Angular. Se genera como entregable final.
 
 ---
@@ -285,7 +291,7 @@ Archivo markdown con la referencia completa de endpoints, payloads, responses y 
 | NEW | `app/api/__init__.py` | Paquete de routers |
 | NEW | `app/api/transactions.py` | Router de transacciones |
 | NEW | `app/api/batch.py` | Router de lotes |
-| NEW | `docs/API_ENDPOINTS_MODULOS_1_2.md` | Doc de endpoints para Angular |
+| NEW | `docs/03-api/modulos-a-b.md` | Doc de endpoints para Angular |
 
 ---
 

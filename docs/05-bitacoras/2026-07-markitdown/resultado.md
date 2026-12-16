@@ -1,5 +1,12 @@
 # Sesión 3 — Implementación de Lógica de Negocio y MarkItDown (Julio 2026)
 
+> **Estado:** Histórico
+> **Última revisión:** 2026-12-15
+> **Código relacionado:** `app/services/ai_extraction.py`, `app/api/transactions.py`, `app/core/config.py`
+
+> Resultado de la sesión de lógica de negocio y MarkItDown. Algunas notas de
+> "pendientes" quedaron resueltas después; ver [Visión general](../../02-arquitectura/vision-general.md).
+
 ## De dónde partimos
 
 El proyecto contaba con la refactorización V2 completa (modelos `Account`/`Category` globales, `Transaction` con origen/destino, `Debt`, `FixedIncome`, `FixedIncomePayment`). Sin embargo:
@@ -90,7 +97,7 @@ Los estados posibles de un lote son: `Processing`, `Completed`, `Failed`, `Parti
 | `app/db/migrations/env.py` | MODIFY — + render_as_batch=True |
 | `.env` | NEW — variables de entorno reales |
 | `.env.example` | NEW — plantilla para nuevos entornos |
-| `docs/documentacion/3_implementacion_logica_negocio_markitdown.md` | NEW — este documento |
+| `docs/05-bitacoras/2026-07-markitdown/resultado.md` | NEW — este documento |
 
 ## Pendientes para futuras sesiones
 

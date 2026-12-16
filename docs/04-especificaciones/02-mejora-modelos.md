@@ -1,6 +1,13 @@
-# INSTRUCCIÓN: Mejora de Modelos y Reglas de Negocio — PersonalFinances
+# Mejora de modelos y reglas de negocio — PersonalFinances
 
-> **IMPORTANTE:** Este documento es una especificación de cambios a implementar. El código actual en `app/models/financial.py`, `app/services/ai_extraction.py` y demás archivos mencionados **AÚN NO refleja estos cambios**. Un agente de IA debe ejecutar las modificaciones descritas aquí.
+> **Estado:** Implementado (2026-07-02)
+> **Última revisión:** 2026-12-15
+> **Código relacionado:** `app/models/financial.py`, `app/services/ai_extraction.py`, `app/api/`
+
+> **Nota:** esta especificación ya fue implementada en la sesión de modelos V2
+> (ver [bitácora](../05-bitacoras/2026-07-02-modelos-v2/resultado.md)). Se
+> conserva como registro de la decisión; el estado actual está en
+> [Modelos de datos](../02-arquitectura/modelos-de-datos.md).
 
 ---
 

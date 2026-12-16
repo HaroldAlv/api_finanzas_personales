@@ -1,6 +1,12 @@
 # Mejora de Modelos y Reglas de Negocio — Plan de Implementación
 
-Implementar los cambios especificados en [2_mejora_modelos_reglas_negocio.md](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/docs/documentacion/contexto/2_mejora_modelos_reglas_negocio.md) para reestructurar el esquema de datos del microservicio PersonalFinances: convertir `Account` y `Category` en tablas globales, rediseñar `Transaction` con origen/destino, y agregar las tablas `Debt`, `FixedIncome` y `FixedIncomePayment`.
+> **Estado:** Histórico
+> **Última revisión:** 2026-12-15
+> **Código relacionado:** `app/models/financial.py`, `app/schemas/`, `app/api/`
+
+> Plan de la sesión de modelos V2. Se conserva como registro histórico.
+
+Implementar los cambios especificados en [02-mejora-modelos.md](../../04-especificaciones/02-mejora-modelos.md) para reestructurar el esquema de datos del microservicio PersonalFinances: convertir `Account` y `Category` en tablas globales, rediseñar `Transaction` con origen/destino, y agregar las tablas `Debt`, `FixedIncome` y `FixedIncomePayment`.
 
 ## User Review Required
 
@@ -20,7 +26,7 @@ Se ejecutarán en el orden estricto definido por la especificación (sección 10
 
 ### Fase 1: Modelos de datos (`app/models/`)
 
-#### [MODIFY] [financial.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/models/financial.py)
+#### [MODIFY] [financial.py](../../../app/models/financial.py)
 
 Cambios principales:
 - **`Account`**: Cambiar herencia de `TenantBaseModel` → `SQLModel`. Agregar campo `type: str` (`bank`, `digital_wallet`, `cash`, `merchant`). Eliminar `balance` (no mencionado en estado deseado pero se mantiene por compatibilidad). Reemplazar relación `transactions` por `transactions_from` y `transactions_destination` con `sa_relationship_kwargs` para las dos FKs.
@@ -31,7 +37,7 @@ Cambios principales:
 - **Agregar `FixedIncomePayment`**: Hereda `TenantBaseModel`. Campos: `id_fixed_income` (FK), `amount`, `date`, `confirmed`, `id_transaction` (FK opcional).
 - Agregar `import SQLModel` al import de `sqlmodel`.
 
-#### [MODIFY] [__init__.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/models/__init__.py)
+#### [MODIFY] [__init__.py](../../../app/models/__init__.py)
 
 - Exportar los 3 nuevos modelos: `Debt`, `FixedIncome`, `FixedIncomePayment`.
 
@@ -39,19 +45,19 @@ Cambios principales:
 
 ### Fase 2: Schemas / DTOs (`app/schemas/`)
 
-#### [MODIFY] [transaction.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/schemas/transaction.py)
+#### [MODIFY] [transaction.py](../../../app/schemas/transaction.py)
 
 - **`TransactionCreate`**: Reemplazar `merchant` → `name_from` + `name_destination`. Reemplazar `account_id: int` → `id_from_account: Optional[int]` + `id_destination_account: Optional[int]`. Cambiar `description` a requerido. Agregar `transaction_type: str = "expense"`.
 - **`TransactionUpdate`**: Mismos cambios (todos opcionales).
 - **`TransactionResponse`**: Reemplazar `merchant` → `name_from` + `name_destination`. Reemplazar `account_id` → `id_from_account` + `id_destination_account`. Agregar `transaction_type`.
 
-#### [NEW] [debt.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/schemas/debt.py)
+#### [NEW] [debt.py](../../../app/schemas/debt.py)
 
 - `DebtCreate`: `name`, `description?`, `total_amount?`, `minimum_payment?`, `cutoff_day`, `due_day`, `interest_rate?`.
 - `DebtUpdate`: todos opcionales.
 - `DebtResponse`: todos los campos + `id`, `is_active`.
 
-#### [NEW] [fixed_income.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/schemas/fixed_income.py)
+#### [NEW] [fixed_income.py](../../../app/schemas/fixed_income.py)
 
 - `FixedIncomeCreate`: `name`, `amount`, `frequency`, `payment_day?`, `id_destination_account`.
 - `FixedIncomeUpdate`: todos opcionales.
@@ -59,7 +65,7 @@ Cambios principales:
 - `FixedIncomePaymentResponse`: `id`, `id_fixed_income`, `amount`, `date`, `confirmed`, `id_transaction?`.
 - `ConfirmPaymentRequest`: `amount`, `date?`.
 
-#### [MODIFY] [__init__.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/schemas/__init__.py)
+#### [MODIFY] [__init__.py](../../../app/schemas/__init__.py)
 
 - Exportar todos los nuevos schemas de `debt` y `fixed_income`.
 
@@ -67,7 +73,7 @@ Cambios principales:
 
 ### Fase 3: Servicios (`app/services/`)
 
-#### [MODIFY] [ai_extraction.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/services/ai_extraction.py)
+#### [MODIFY] [ai_extraction.py](../../../app/services/ai_extraction.py)
 
 - **`ensure_generic_categories()`**: Eliminar parámetro `tenant_id`. Quitar filtros por `tenant_id` e `is_active` del `select`. Quitar asignación de `tenant_id` al crear categorías.
 - **`extract_transaction_data()`**: Mantener `tenant_id` en la firma (se usa en `batch_processor` para crear la `Transaction`), pero no pasarlo a `ensure_generic_categories`.
@@ -76,7 +82,7 @@ Cambios principales:
 - **`build_prompt()`**: Actualizar prompt para pedir `name_destination` (comercio/destinatario) y `name_from` (emisor, si es inferible).
 - **`_build_extraction_result()`**: Actualizar para mapear los nuevos campos.
 
-#### [MODIFY] [batch_processor.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/services/batch_processor.py)
+#### [MODIFY] [batch_processor.py](../../../app/services/batch_processor.py)
 
 - En `process_batch()`: Reemplazar parámetro `account_id` → `id_from_account`. Al crear `Transaction`, usar `id_from_account`, `name_from = "Usuario"` (placeholder), `name_destination = extraction.name_destination`, `description = extraction.description or extraction.name_destination`. Eliminar `merchant`.
 
@@ -84,16 +90,16 @@ Cambios principales:
 
 ### Fase 4: API Routers (`app/api/`)
 
-#### [MODIFY] [transactions.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/api/transactions.py)
+#### [MODIFY] [transactions.py](../../../app/api/transactions.py)
 
 - **`POST /transactions`**: Crear `Transaction` con los nuevos campos (`name_from`, `name_destination`, `id_from_account`, `id_destination_account`, `transaction_type`). Eliminar `merchant` y `account_id`.
 - **`POST /transactions/smart-ingest`**: Reemplazar `account_id` en Form → `id_from_account`. Mapear `extraction.name_destination` y `extraction.name_from`. Eliminar `merchant`.
 
-#### [MODIFY] [batch.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/api/batch.py)
+#### [MODIFY] [batch.py](../../../app/api/batch.py)
 
 - En `POST /batch/ingest`: Reemplazar `account_id` en `Form(...)` → `id_from_account`. Pasar `id_from_account` a `process_batch()`.
 
-#### [NEW] [debts.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/api/debts.py)
+#### [NEW] [debts.py](../../../app/api/debts.py)
 
 CRUD completo con soft delete y filtro multi-tenant:
 
@@ -105,7 +111,7 @@ CRUD completo con soft delete y filtro multi-tenant:
 | `PATCH` | `/api/debts/{id}` | Actualizar deuda |
 | `DELETE` | `/api/debts/{id}` | Soft delete |
 
-#### [NEW] [fixed_incomes.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/api/fixed_incomes.py)
+#### [NEW] [fixed_incomes.py](../../../app/api/fixed_incomes.py)
 
 CRUD completo + endpoint de confirmación de pago:
 
@@ -122,7 +128,7 @@ La lógica de `confirm-payment` crea:
 1. Una `Transaction` con `name_from = "Usuario"`, `name_destination = FixedIncome.name`, `id_destination_account = FixedIncome.id_destination_account`, `transaction_type = "income"`.
 2. Un `FixedIncomePayment` vinculado a la transacción.
 
-#### [MODIFY] [__init__.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/api/__init__.py)
+#### [MODIFY] [__init__.py](../../../app/api/__init__.py)
 
 - Exportar los nuevos routers: `debts_router`, `fixed_incomes_router`.
 
@@ -130,12 +136,12 @@ La lógica de `confirm-payment` crea:
 
 ### Fase 5: Integración y Seed Data
 
-#### [MODIFY] [main.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/main.py)
+#### [MODIFY] [main.py](../../../app/main.py)
 
 - Registrar los nuevos routers: `debts_router`, `fixed_incomes_router`.
 - En el `lifespan`, llamar al seed de datos iniciales.
 
-#### [NEW] [seed.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/db/seed.py)
+#### [NEW] [seed.py](../../../app/db/seed.py)
 
 - Función `run_seed(engine)` que inserte accounts y categorías base si las tablas están vacías.
 - **17 Accounts** colombianos base (Bancolombia, Nequi, Daviplata, Éxito, D1, etc.) con su `type` correspondiente.
@@ -168,21 +174,21 @@ La lógica de `confirm-payment` crea:
 
 | Archivo | Acción | Fase |
 |---|---|---|
-| [financial.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/models/financial.py) | MODIFY | 1 |
-| [models/__init__.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/models/__init__.py) | MODIFY | 1 |
-| [schemas/transaction.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/schemas/transaction.py) | MODIFY | 2 |
-| [schemas/debt.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/schemas/debt.py) | NEW | 2 |
-| [schemas/fixed_income.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/schemas/fixed_income.py) | NEW | 2 |
-| [schemas/__init__.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/schemas/__init__.py) | MODIFY | 2 |
-| [ai_extraction.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/services/ai_extraction.py) | MODIFY | 3 |
-| [batch_processor.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/services/batch_processor.py) | MODIFY | 3 |
-| [api/transactions.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/api/transactions.py) | MODIFY | 4 |
-| [api/batch.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/api/batch.py) | MODIFY | 4 |
-| [api/debts.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/api/debts.py) | NEW | 4 |
-| [api/fixed_incomes.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/api/fixed_incomes.py) | NEW | 4 |
-| [api/__init__.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/api/__init__.py) | MODIFY | 4 |
-| [main.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/main.py) | MODIFY | 5 |
-| [db/seed.py](file:///c:/Users/haroldaaguilarb/source/repos/Api-finanzas-personales/app/db/seed.py) | NEW | 5 |
+| [financial.py](../../../app/models/financial.py) | MODIFY | 1 |
+| [models/__init__.py](../../../app/models/__init__.py) | MODIFY | 1 |
+| [schemas/transaction.py](../../../app/schemas/transaction.py) | MODIFY | 2 |
+| [schemas/debt.py](../../../app/schemas/debt.py) | NEW | 2 |
+| [schemas/fixed_income.py](../../../app/schemas/fixed_income.py) | NEW | 2 |
+| [schemas/__init__.py](../../../app/schemas/__init__.py) | MODIFY | 2 |
+| [ai_extraction.py](../../../app/services/ai_extraction.py) | MODIFY | 3 |
+| [batch_processor.py](../../../app/services/batch_processor.py) | MODIFY | 3 |
+| [api/transactions.py](../../../app/api/transactions.py) | MODIFY | 4 |
+| [api/batch.py](../../../app/api/batch.py) | MODIFY | 4 |
+| [api/debts.py](../../../app/api/debts.py) | NEW | 4 |
+| [api/fixed_incomes.py](../../../app/api/fixed_incomes.py) | NEW | 4 |
+| [api/__init__.py](../../../app/api/__init__.py) | MODIFY | 4 |
+| [main.py](../../../app/main.py) | MODIFY | 5 |
+| [db/seed.py](../../../app/db/seed.py) | NEW | 5 |
 | `app/data/personal_finances.db` | DELETE | 6 |
 | `app/db/migrations/versions/*.py` | DELETE + NEW | 6 |
 
