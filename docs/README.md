@@ -10,7 +10,7 @@
 | [Instalación](01-guia/instalacion.md) | Guía | Vigente | 2026-12-15 |
 | [Configuración](01-guia/configuracion.md) | Referencia | Vigente | 2026-12-15 |
 | [Base de datos](01-guia/base-de-datos.md) | Guía | Vigente | 2026-12-15 |
-| [Pruebas](01-guia/pruebas.md) | Guía | Vigente | 2026-12-15 |
+| [Pruebas](01-guia/pruebas.md) | Guía | Vigente | 2026-12-16 |
 | [Visión general](02-arquitectura/vision-general.md) | Arquitectura | Vigente | 2026-12-15 |
 | [Modelos de datos](02-arquitectura/modelos-de-datos.md) | Arquitectura | Vigente | 2026-12-15 |
 | [Seguridad multi-tenant](02-arquitectura/seguridad-multitenant.md) | Arquitectura | Vigente | 2026-12-15 |
@@ -27,6 +27,7 @@
 | [Módulos A y B](05-bitacoras/2026-06-24-modulos-a-b/resultado.md) | Bitácora | Histórico | 2026-12-15 |
 | [Modelos V2](05-bitacoras/2026-07-02-modelos-v2/resultado.md) | Bitácora | Histórico | 2026-12-15 |
 | [MarkItDown y lógica de negocio](05-bitacoras/2026-07-markitdown/resultado.md) | Bitácora | Histórico | 2026-12-15 |
+| [Pruebas: estandarización y fase 3](05-bitacoras/2026-12-16-pruebas-fase-3/resultado.md) | Bitácora | Histórico | 2026-12-16 |
 
 ## Tipos de documento
 

@@ -1,7 +1,7 @@
 # Assets de ejemplo
 
 > **Estado:** Vigente
-> **Última revisión:** 2026-12-15
+> **Última revisión:** 2026-12-16
 > **Código relacionado:** `tests/`, `scripts_db/verify_extraction.py`
 
 Archivos binarios usados como fixtures de pruebas y verificación manual. No son
@@ -25,12 +25,13 @@ assets/
 
 | Archivo | Consumidor |
 |---|---|
-| `extractos/Ago 01, 2026.pdf` | `tests/test_statement_parser.py`, `tests/test_reconciliation.py`, `tests/test_statements_api.py` |
-| `extractos/BCS_BOL01_20260630_010_000000007076.PDF` | `tests/test_statement_parser.py` |
+| `extractos/Ago 01, 2026.pdf` | `tests/unit/test_statement_parser.py`, `tests/api/test_statements_api.py`, `tests/integration/test_reconciliation.py` |
+| `extractos/BCS_BOL01_20260630_010_000000007076.PDF` | `tests/unit/test_statement_parser.py` |
 | `capturas/*` | `scripts_db/verify_extraction.py` |
 
-Las pruebas de extractos se saltan si el PDF no está presente o si falta
-`STATEMENT_PASSWORD`. Ver [pruebas](../01-guia/pruebas.md).
+Las pruebas de extractos se saltan si el PDF no está presente; las de junio
+además se saltan si falta `STATEMENT_PASSWORD`. Ver
+[pruebas](../01-guia/pruebas.md).
 
 ## Reglas
 

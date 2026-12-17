@@ -39,12 +39,15 @@ def _get_role(payload: dict) -> str:
 
 def _get_modules(payload: dict) -> list:
     modules_raw = payload.get("modules", [])
+    if modules_raw is None:
+        return []
     if isinstance(modules_raw, str):
         try:
-            return json.loads(modules_raw)
+            parsed = json.loads(modules_raw)
         except (json.JSONDecodeError, TypeError):
             return []
-    return modules_raw
+        return parsed if isinstance(parsed, list) else []
+    return modules_raw if isinstance(modules_raw, list) else []
 
 def get_current_user(payload: dict = Depends(verify_jwt)):
     role = _get_role(payload)

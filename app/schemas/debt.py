@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
 
 
@@ -10,8 +10,8 @@ class DebtCreate(BaseModel):
     description: Optional[str] = None
     total_amount: Optional[float] = None
     minimum_payment: Optional[float] = None
-    cutoff_day: int
-    due_day: int
+    cutoff_day: int = Field(ge=1, le=31)
+    due_day: int = Field(ge=1, le=31)
     interest_rate: Optional[float] = None
 
 
@@ -21,8 +21,8 @@ class DebtUpdate(BaseModel):
     description: Optional[str] = None
     total_amount: Optional[float] = None
     minimum_payment: Optional[float] = None
-    cutoff_day: Optional[int] = None
-    due_day: Optional[int] = None
+    cutoff_day: Optional[int] = Field(default=None, ge=1, le=31)
+    due_day: Optional[int] = Field(default=None, ge=1, le=31)
     interest_rate: Optional[float] = None
 
 
@@ -40,5 +40,4 @@ class DebtResponse(BaseModel):
     interest_rate: Optional[float] = None
     is_active: bool
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional, List
 from datetime import datetime
 from app.schemas.transaction import TransactionResponse
@@ -21,5 +21,4 @@ class BatchStatusResponse(BaseModel):
     completed_at: Optional[datetime] = None
     transactions: List[TransactionResponse] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

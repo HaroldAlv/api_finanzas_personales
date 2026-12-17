@@ -2,7 +2,7 @@
 
 > **Estado:** Vigente
 > **Última revisión:** 2026-12-15
-> **Código relacionado:** `requirements.txt`, `app/main.py`, `alembic.ini`
+> **Código relacionado:** `requirements.txt`, `requirements-dev.txt`, `app/main.py`, `alembic.ini`
 
 ## 1. Requisitos
 
@@ -22,6 +22,13 @@ python -m venv .venv
 
 python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+Para ejecutar pruebas o medir cobertura, instalar también las dependencias de
+desarrollo (incluye `pytest` y `pytest-cov`):
+
+```powershell
+pip install -r requirements-dev.txt
 ```
 
 En macOS/Linux el entorno se activa con:

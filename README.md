@@ -16,7 +16,7 @@ del ecosistema Punto Kontable.
 | Pydantic v2 | DTOs de request/response |
 | OpenAI / Gemini / Ollama | Extracción de datos con IA |
 | MarkItDown + pdfplumber | Preprocesamiento de PDFs e imágenes |
-| pytest | Pruebas automatizadas |
+| pytest / pytest-cov | Pruebas automatizadas y cobertura |
 
 ## Requisitos
 
@@ -71,7 +71,7 @@ app/
 ├── services/     # IA, archivos, lotes y conciliación
 └── main.py       # Punto de entrada FastAPI
 scripts_db/       # Utilidades de migración y consulta de BD
-tests/            # Pruebas pytest
+tests/            # Pruebas pytest (unit, api, integration)
 docs/             # Documentación del proyecto
 ```
 
@@ -91,10 +91,12 @@ Ver [guía de base de datos](docs/01-guia/base-de-datos.md).
 ## Pruebas
 
 ```powershell
+pip install -r requirements-dev.txt
 pytest
 ```
 
-Las pruebas usan un SQLite temporal y no requieren claves de IA. Ver
+Las pruebas usan un SQLite temporal y no requieren claves de IA. La suite se
+organiza en `unit`, `api` e `integration` con markers de pytest; ver
 [guía de pruebas](docs/01-guia/pruebas.md).
 
 ## Documentación

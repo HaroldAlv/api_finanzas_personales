@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from datetime import datetime
 from enum import Enum
@@ -77,8 +77,7 @@ class TransactionResponse(BaseModel):
     extraction_confidence: Optional[float] = None
     reconciliation_status: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class SmartIngestionResponse(BaseModel):
     """Resultado de la extracción IA de un solo archivo."""

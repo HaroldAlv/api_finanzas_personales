@@ -63,7 +63,24 @@ def get_batch_status(
 ):
     """Consultar estado del lote y sus transacciones."""
     batch = session.get(BatchIngestion, batch_id)
-    if not batch or batch.tenant_id != tenant_id:
+    if not batch or batch.tenant_id != tenant_id or not batch.is_active:
         raise HTTPException(status_code=404, detail="Lote no encontrado")
-        
-    return batch
+
+    transactions = session.exec(
+        select(Transaction).where(
+            Transaction.batch_id == batch.id,
+            Transaction.tenant_id == tenant_id,
+            Transaction.is_active == True,  # noqa: E712
+        )
+    ).all()
+
+    return BatchStatusResponse(
+        batch_id=batch.id,
+        status=batch.status,
+        file_count=batch.file_count,
+        total_processed=batch.total_processed,
+        total_failed=batch.total_failed,
+        created_at=batch.created_at,
+        completed_at=batch.completed_at,
+        transactions=transactions,
+    )

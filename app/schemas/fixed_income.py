@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
 from datetime import datetime
 
@@ -10,7 +10,7 @@ class FixedIncomeCreate(BaseModel):
     name: str
     amount: float
     frequency: str = "monthly"              # weekly, biweekly, monthly, yearly
-    payment_day: Optional[int] = None       # Day of month (1-31)
+    payment_day: Optional[int] = Field(default=None, ge=1, le=31)  # Day of month (1-31)
     id_destination_account: int
 
 
@@ -19,7 +19,7 @@ class FixedIncomeUpdate(BaseModel):
     name: Optional[str] = None
     amount: Optional[float] = None
     frequency: Optional[str] = None
-    payment_day: Optional[int] = None
+    payment_day: Optional[int] = Field(default=None, ge=1, le=31)
     id_destination_account: Optional[int] = None
 
 
@@ -42,8 +42,7 @@ class FixedIncomeResponse(BaseModel):
     id_destination_account: int
     is_active: bool
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class FixedIncomePaymentResponse(BaseModel):
@@ -56,5 +55,4 @@ class FixedIncomePaymentResponse(BaseModel):
     id_transaction: Optional[int] = None
     is_active: bool
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
