@@ -16,11 +16,11 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_TMP / 'test.db'}"
 os.environ["UPLOAD_DIR"] = str(_TEST_TMP / "uploads")
 os.environ["USE_MARKITDOWN"] = "False"
 os.environ["OPENAI_API_KEY"] = ""
+os.environ["NVIDIA_API_KEY"] = ""
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["AI_PROVIDER"] = "openai"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-for-unit-tests-0123456789"
 os.environ["JWT_ALGORITHM"] = "HS256"
-os.environ["USER_FULL_NAME"] = "Usuario de Prueba"
 os.environ["OWN_ACCOUNT_KEYS"] = "3222450443,@HAB909"
 
 from sqlmodel import Session, SQLModel, delete  # noqa: E402

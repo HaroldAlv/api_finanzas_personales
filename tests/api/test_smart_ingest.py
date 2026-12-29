@@ -2,6 +2,7 @@
 
 import hashlib
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 from sqlmodel import select
@@ -10,9 +11,14 @@ from app.core.config import settings
 from app.models.financial import Transaction
 from app.services.ai_extraction import ExtractionError, ExtractionResult
 from tests.support.api import upload_smart_ingest
-from tests.support.constants import JPEG_BYTES, TEST_TENANT
+from tests.support.constants import JPEG_BYTES, TEST_TENANT, TEST_USER_FULL_NAME
 
 pytestmark = pytest.mark.api
+
+
+def _uploaded_files() -> list[Path]:
+    root = Path(settings.UPLOAD_DIR)
+    return list(root.glob("*")) if root.exists() else []
 
 
 def test_smart_ingest_returns_503_without_provider(client):
@@ -20,12 +26,14 @@ def test_smart_ingest_returns_503_without_provider(client):
 
     assert response.status_code == 503
     assert "OPENAI_API_KEY" in response.json()["detail"]
+    assert _uploaded_files() == []
 
 
 def test_smart_ingest_does_not_persist_on_provider_error(client, session):
     upload_smart_ingest(client)
 
     assert session.exec(select(Transaction)).all() == []
+    assert _uploaded_files() == []
 
 
 def test_smart_ingest_deduplicates_by_file_hash(
@@ -50,6 +58,7 @@ def test_smart_ingest_deduplicates_by_file_hash(
     assert body["transaction"]["id"] == existing.id
     # El dedup ocurre antes de llamar a la IA, así que no se crea otra fila
     assert len(session.exec(select(Transaction)).all()) == 1
+    assert _uploaded_files() == []
 
 
 def test_smart_ingest_rejects_unsupported_mime(client):
@@ -66,9 +75,10 @@ def _extraction(**overrides) -> ExtractionResult:
         date=datetime(2026, 10, 30, 10, 28),
         concept_raw="arepa",
         name_destination="AREPAS EL PUNTO",
-        name_from=settings.USER_FULL_NAME,
+        name_from=TEST_USER_FULL_NAME,
         description="arepa",
         transaction_type="expense",
+        payment_method="debit_card",
         destination_key="0092359624",
         destination_entity="Davivienda",
         cost=0.0,
@@ -105,6 +115,7 @@ def test_smart_ingest_success_persists_pending_transaction(
     tx = body["transaction"]
     assert tx["amount"] == 5000.0
     assert tx["description"] == "arepa"
+    assert tx["payment_method"] == "debit_card"
     assert tx["status"] == "PendingReview"
     assert tx["source"] == "smart_ingestion"
     assert tx["source_platform"] == "bre_b"
@@ -117,6 +128,8 @@ def test_smart_ingest_success_persists_pending_transaction(
     assert len(stored) == 1
     assert stored[0].source_hash == hashlib.sha256(JPEG_BYTES).hexdigest()
     assert stored[0].tenant_id == TEST_TENANT
+    assert stored[0].original_file_path is None
+    assert _uploaded_files() == []
 
 
 def test_smart_ingest_returns_422_on_extraction_error_and_saves_nothing(
@@ -134,6 +147,7 @@ def test_smart_ingest_returns_422_on_extraction_error_and_saves_nothing(
     assert response.status_code == 422
     assert "no se pudo leer" in response.json()["detail"]
     assert session.exec(select(Transaction)).all() == []
+    assert _uploaded_files() == []
 
 
 def test_smart_ingest_deduplicates_by_source_reference(
@@ -159,6 +173,7 @@ def test_smart_ingest_deduplicates_by_source_reference(
     assert body["deduplicated"] is True
     assert body["transaction"]["id"] == existing.id
     assert len(session.exec(select(Transaction)).all()) == 1
+    assert _uploaded_files() == []
 
 
 def test_smart_ingest_rejects_oversized_file(client, monkeypatch):

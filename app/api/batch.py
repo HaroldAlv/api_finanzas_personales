@@ -4,9 +4,9 @@ from typing import List
 
 from app.db.database import get_session
 from app.core.security import get_tenant_id
-from app.models.financial import BatchIngestion, Transaction
+from app.models.financial import Account, BatchIngestion, OWN_ACCOUNT_TYPES, Transaction
 from app.schemas.batch import BatchCreateResponse, BatchStatusResponse
-from app.services.file_handler import save_upload_file
+from app.services.file_handler import remove_upload_file, save_upload_file
 from app.services.batch_processor import process_batch
 
 router = APIRouter(prefix="/batch", tags=["Batch Processing"])
@@ -22,32 +22,44 @@ async def bulk_ingest(
     """Carga masiva de archivos (hasta 10). Módulo B."""
     if len(files) > 10:
         raise HTTPException(status_code=400, detail="Máximo 10 archivos permitidos por lote.")
-        
-    # Guardar archivos
+
+    from_account = session.get(Account, id_from_account)
+    if not from_account or from_account.type not in OWN_ACCOUNT_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail="id_from_account debe ser una cuenta propia válida.",
+        )
+
+    # Guardar archivos temporalmente
     saved_paths = []
-    for f in files:
-        path = await save_upload_file(f, tenant_id)
-        saved_paths.append(path)
-        
-    # Crear lote en BD
-    batch = BatchIngestion(
-        tenant_id=tenant_id,
-        status="Processing",
-        file_count=len(files)
-    )
-    session.add(batch)
-    session.commit()
-    session.refresh(batch)
-    
-    # Enviar a background task
-    background_tasks.add_task(
-        process_batch, 
-        batch_id=batch.id, 
-        file_paths=saved_paths, 
-        tenant_id=tenant_id,
-        id_from_account=id_from_account
-    )
-    
+    try:
+        for f in files:
+            path = await save_upload_file(f, tenant_id)
+            saved_paths.append(path)
+
+        # Crear lote en BD
+        batch = BatchIngestion(
+            tenant_id=tenant_id,
+            status="Processing",
+            file_count=len(files)
+        )
+        session.add(batch)
+        session.commit()
+        session.refresh(batch)
+
+        # Enviar a background task (process_batch limpia los archivos al terminar)
+        background_tasks.add_task(
+            process_batch,
+            batch_id=batch.id,
+            file_paths=saved_paths,
+            tenant_id=tenant_id,
+            id_from_account=id_from_account
+        )
+    except Exception:
+        for path in saved_paths:
+            remove_upload_file(path)
+        raise
+
     return BatchCreateResponse(
         batch_id=batch.id,
         file_count=batch.file_count,

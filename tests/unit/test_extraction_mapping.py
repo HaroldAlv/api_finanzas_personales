@@ -25,6 +25,7 @@ def _base(**overrides):
         "time": "10:28",
         "direction": "expense",
         "concept": "arepa",
+        "payment_method": "debit_card",
         "name_destination": "AREPAS EL PUNTO",
         "name_from": "HAROLD ANDRES AGUILAR BELTRAN",
         "destination_key": "0092359624",
@@ -49,6 +50,7 @@ def test_maps_all_generic_fields():
     assert result.concept_raw == "arepa"
     assert result.description == "arepa"
     assert result.transaction_type == "expense"
+    assert result.payment_method == "debit_card"
     assert result.name_destination == "AREPAS EL PUNTO"
     assert result.destination_key == "0092359624"
     assert result.destination_entity == "Davivienda"
@@ -114,6 +116,28 @@ def test_category_fuzzy_match_without_accent():
 def test_missing_time_keeps_midnight():
     result = _build_extraction_result(_base(time=None), CATEGORIES, ACCOUNTS)
     assert result.date == datetime(2026, 10, 30, 0, 0)
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("cash", "cash"),
+        ("Tarjeta de crédito", "credit_card"),
+        ("tarjeta débito", "debit_card"),
+        ("credit_card", "credit_card"),
+        ("transferencia", "bank_transfer"),
+        ("digital_wallet", "bank_transfer"),
+        ("billetera Nequi", "bank_transfer"),
+        ("Daviplata", "bank_transfer"),
+        ("desconocido", "bank_transfer"),
+        (None, "bank_transfer"),
+    ],
+)
+def test_payment_method_is_normalized(raw, expected):
+    result = _build_extraction_result(
+        _base(payment_method=raw), CATEGORIES, ACCOUNTS
+    )
+    assert result.payment_method == expected
 
 
 @pytest.mark.parametrize(

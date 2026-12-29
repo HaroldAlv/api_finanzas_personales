@@ -30,6 +30,7 @@ from app.api.batch import router as batch_router
 from app.api.debts import router as debts_router
 from app.api.fixed_incomes import router as fixed_incomes_router
 from app.api.accounts import router as accounts_router
+from app.api.payees import router as payees_router
 from app.api.categories import router as categories_router
 from app.api.statements import router as statements_router
 
@@ -38,12 +39,22 @@ app.include_router(batch_router)
 app.include_router(debts_router)
 app.include_router(fixed_incomes_router)
 app.include_router(accounts_router)
+app.include_router(payees_router)
 app.include_router(categories_router)
 app.include_router(statements_router)
 
+def health_check():
+    return {"status": "ok", "message": "PersonalFinances Microservice is running."}
+
+
 @app.get("/ping")
 def ping():
-    return {"status": "ok", "message": "PersonalFinances Microservice is running."}
+    return health_check()
+
+
+@app.get("/health", include_in_schema=False)
+def health():
+    return health_check()
 
 
 @app.get("/api/secure-ping")

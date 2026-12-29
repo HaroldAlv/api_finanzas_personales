@@ -8,7 +8,11 @@ import pytest
 from fastapi import HTTPException
 
 from app.core.config import settings
-from app.services.file_handler import compute_sha256, save_upload_file
+from app.services.file_handler import (
+    compute_sha256,
+    remove_upload_file,
+    save_upload_file,
+)
 from tests.support.constants import TEST_TENANT
 
 pytestmark = pytest.mark.unit
@@ -67,3 +71,25 @@ def test_save_upload_file_rejects_oversized_file(monkeypatch):
 
     assert exc.value.status_code == 400
     assert "excede" in exc.value.detail
+
+
+def test_remove_upload_file_deletes_file_inside_upload_dir():
+    root = Path(settings.UPLOAD_DIR)
+    root.mkdir(parents=True, exist_ok=True)
+    file_path = root / "temporal.jpg"
+    file_path.write_bytes(b"contenido")
+
+    remove_upload_file(str(file_path))
+
+    assert not file_path.exists()
+
+
+def test_remove_upload_file_rejects_paths_outside_upload_dir(tmp_path, caplog):
+    outside = tmp_path / "fuera.jpg"
+    outside.write_bytes(b"contenido")
+
+    remove_upload_file(str(outside))
+
+    assert outside.exists()
+    assert "fuera de UPLOAD_DIR" in caplog.text
+    assert remove_upload_file(None) is None

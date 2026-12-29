@@ -20,13 +20,14 @@ tienen `tenant_id` ni `is_active`.
 
 ### 2.1 Account (global)
 
-Catálogo de bancos, billeteras, efectivo y comercios.
+Catálogo de **cuentas propias** del usuario: bancos, billeteras digitales y
+efectivo. Los comercios y demás beneficiarios viven en `Payee`.
 
 | Campo | Tipo | Notas |
 |---|---|---|
 | `id` | integer | PK |
 | `name` | string | Indexado |
-| `type` | string | `bank`, `digital_wallet`, `cash`, `merchant` |
+| `type` | string | `bank`, `digital_wallet`, `cash` |
 
 ### 2.2 Category (global)
 
@@ -50,6 +51,7 @@ Entidad central. Registra un movimiento entre un origen y un destino.
 | `date` | datetime | Fecha del movimiento |
 | `description` | string | Requerido |
 | `transaction_type` | string | `expense`, `income`, `transfer` |
+| `payment_method` | string | Requerido: `cash`, `debit_card`, `credit_card`, `bank_transfer`, `digital_wallet`, `other` |
 | `name_from` | string | Origen en texto libre |
 | `name_destination` | string | Destino en texto libre |
 | `source` | string | `manual`, `smart_ingestion`, `bulk` |
@@ -62,13 +64,13 @@ Entidad central. Registra un movimiento entre un origen y un destino.
 | `source_platform` | string\|null | `bre_b`, `nequi`, `bancolombia`, `manual` |
 | `source_reference` | string\|null | ID visible del comprobante |
 | `source_hash` | string\|null | SHA-256 del archivo (dedup) |
-| `payee_id` | integer\|null | FK lógica a `payee` |
+| `payee_id` | integer\|null | FK lógica a `payee` (validada por tenant en la API) |
 | `extraction_confidence` | float\|null | Confianza de la IA |
 | `raw_extraction` | JSON\|null | Respuesta cruda del modelo |
 | `reconciliation_status` | string | `unmatched`, `matched`, `manual`, `ignored` |
 | `batch_id` | integer\|null | FK a `batchingestion` |
-| `id_from_account` | integer\|null | FK opcional a `account` |
-| `id_destination_account` | integer\|null | FK opcional a `account` |
+| `id_from_account` | integer\|null | FK opcional a `account` (solo cuentas propias) |
+| `id_destination_account` | integer\|null | FK opcional a `account` (solo cuentas propias) |
 | `category_id` | integer\|null | FK opcional a `category` |
 | `tenant_id`, `is_active` | — | Base multi-tenant |
 
@@ -112,7 +114,8 @@ Deuda u obligación con fechas de corte y pago.
 ### 3.1 Payee, PayeeKey y PayeeRule (tenant)
 
 - `Payee`: persona, comercio o cuenta propia (`kind`: `person`, `merchant`,
-  `own`). `is_loan` marca transferencias que se tratan como préstamo.
+  `own`). Los comercios/destinos del usuario viven aquí y no en `Account`.
+  `is_loan` marca transferencias que se tratan como préstamo.
 - `PayeeKey`: una o varias llaves por beneficiario (celular, NIT, alias,
   cuenta). Única por `(tenant_id, value)`.
 - `PayeeRule`: regla beneficiario + rango de monto → categoría, con prioridad.

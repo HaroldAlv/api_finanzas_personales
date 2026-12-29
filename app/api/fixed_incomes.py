@@ -5,7 +5,13 @@ from datetime import datetime
 
 from app.db.database import get_session
 from app.core.security import get_tenant_id
-from app.models.financial import FixedIncome, FixedIncomePayment, Transaction
+from app.models.financial import (
+    Account,
+    FixedIncome,
+    FixedIncomePayment,
+    OWN_ACCOUNT_TYPES,
+    Transaction,
+)
 from app.schemas.fixed_income import (
     FixedIncomeCreate,
     FixedIncomeUpdate,
@@ -13,9 +19,18 @@ from app.schemas.fixed_income import (
     FixedIncomePaymentResponse,
     ConfirmPaymentRequest
 )
-from app.core.config import settings
+from app.services.ai_extraction import DEFAULT_NAME_FROM
 
 router = APIRouter(prefix="/fixed-incomes", tags=["Fixed Incomes"])
+
+
+def _validate_own_account(session: Session, account_id: int, field: str) -> None:
+    account = session.get(Account, account_id)
+    if not account or account.type not in OWN_ACCOUNT_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"{field} debe ser una cuenta propia válida.",
+        )
 
 @router.post("", response_model=FixedIncomeResponse)
 def create_fixed_income(
@@ -24,6 +39,7 @@ def create_fixed_income(
     tenant_id: str = Depends(get_tenant_id)
 ):
     """Crear configuración de ingreso fijo."""
+    _validate_own_account(session, income_in.id_destination_account, "id_destination_account")
     new_income = FixedIncome(
         name=income_in.name,
         amount=income_in.amount,
@@ -75,6 +91,10 @@ def update_fixed_income(
         raise HTTPException(status_code=404, detail="Ingreso fijo no encontrado")
 
     update_data = income_in.model_dump(exclude_unset=True)
+    if update_data.get("id_destination_account") is not None:
+        _validate_own_account(
+            session, update_data["id_destination_account"], "id_destination_account"
+        )
     for key, value in update_data.items():
         setattr(income, key, value)
 
@@ -111,6 +131,11 @@ def confirm_fixed_income_payment(
     if not income or income.tenant_id != tenant_id or not income.is_active:
         raise HTTPException(status_code=404, detail="Ingreso fijo no encontrado")
 
+    if payment_in.id_from_account is not None:
+        _validate_own_account(
+            session, payment_in.id_from_account, "id_from_account"
+        )
+
     tx_date = payment_in.date or datetime.utcnow()
 
     # 1. Crear Transacción
@@ -119,7 +144,8 @@ def confirm_fixed_income_payment(
         date=tx_date,
         description=f"Pago de ingreso fijo: {income.name}",
         transaction_type="income",
-        name_from=settings.USER_FULL_NAME,
+        payment_method="bank_transfer",
+        name_from=DEFAULT_NAME_FROM,
         name_destination=income.name,
         source="manual",
         status="Confirmed",

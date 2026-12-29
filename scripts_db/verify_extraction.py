@@ -4,8 +4,9 @@ Uso:
     .\\.venv\\Scripts\\python.exe scripts_db\\verify_extraction.py
     .\\.venv\\Scripts\\python.exe scripts_db\\verify_extraction.py <ruta1> <ruta2>
 
-Requiere ``OPENAI_API_KEY`` configurada en ``.env``. No guarda nada en la BD:
-solo extrae y compara con los valores esperados.
+Requiere el proveedor de IA configurado en ``.env`` (por ejemplo
+``OPENAI_API_KEY`` o ``NVIDIA_API_KEY``). No guarda nada en la BD: solo extrae
+y compara con los valores esperados.
 """
 
 import argparse
@@ -27,7 +28,9 @@ from sqlmodel import Session  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.db.database import engine  # noqa: E402
 from app.services.ai_extraction import (  # noqa: E402
+    AIProviderNotConfigured,
     ExtractionError,
+    active_provider,
     extract_transaction_data,
 )
 
@@ -87,11 +90,19 @@ def _check(label: str, ok: bool, detail: str) -> bool:
 
 
 async def verify(expectations: List[Expectation]) -> int:
-    if not settings.OPENAI_API_KEY:
-        print("ERROR: OPENAI_API_KEY no está configurada en .env")
+    try:
+        provider = active_provider()
+    except AIProviderNotConfigured as exc:
+        print(f"ERROR: {exc}")
         return 1
 
-    print(f"Proveedor: {settings.AI_PROVIDER} · modelo: {settings.OPENAI_MODEL}\n")
+    models = {
+        "openai": settings.OPENAI_MODEL,
+        "nvidia": settings.NVIDIA_MODEL,
+        "ollama": settings.OLLAMA_MODEL,
+        "gemini": settings.GEMINI_MODEL,
+    }
+    print(f"Proveedor: {provider} · modelo: {models.get(provider, '')}\n")
     failures = 0
 
     with Session(engine) as session:

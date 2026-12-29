@@ -3,10 +3,21 @@ from typing import Optional
 from datetime import datetime
 from enum import Enum
 
+
 class TransactionType(str, Enum):
     expense = "expense"
     income = "income"
     transfer = "transfer"
+
+
+class PaymentMethod(str, Enum):
+    cash = "cash"
+    debit_card = "debit_card"
+    credit_card = "credit_card"
+    bank_transfer = "bank_transfer"
+    digital_wallet = "digital_wallet"
+    other = "other"
+
 
 # --- Requests ---
 class TransactionCreate(BaseModel):
@@ -15,6 +26,7 @@ class TransactionCreate(BaseModel):
     date: datetime
     description: str                                    # Required
     transaction_type: TransactionType = TransactionType.expense
+    payment_method: PaymentMethod                       # Required
     name_from: str
     name_destination: str
     id_from_account: Optional[int] = None               # FK optional
@@ -35,6 +47,7 @@ class TransactionUpdate(BaseModel):
     date: Optional[datetime] = None
     description: Optional[str] = None
     transaction_type: Optional[TransactionType] = None
+    payment_method: Optional[PaymentMethod] = None
     name_from: Optional[str] = None
     name_destination: Optional[str] = None
     id_from_account: Optional[int] = None
@@ -57,6 +70,7 @@ class TransactionResponse(BaseModel):
     date: datetime
     description: str
     transaction_type: TransactionType
+    payment_method: PaymentMethod
     name_from: str
     name_destination: str
     status: str
@@ -86,3 +100,11 @@ class SmartIngestionResponse(BaseModel):
     raw_extraction: dict
     message: str
     deduplicated: bool = False
+
+
+class TransactionCandidatePage(BaseModel):
+    """Página de candidatos para conciliación manual."""
+    items: list[TransactionResponse]
+    total: int
+    limit: int
+    offset: int

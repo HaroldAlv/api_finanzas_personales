@@ -2,10 +2,9 @@
 
 from datetime import datetime
 
-from app.core.config import settings
 from app.models.financial import Transaction
 from app.models.reconciliation import BankMovement
-from tests.support.constants import TEST_TENANT
+from tests.support.constants import TEST_TENANT, TEST_USER_FULL_NAME
 
 
 def mask_name(name: str) -> str:
@@ -42,7 +41,7 @@ def build_transaction_data(**overrides) -> dict:
         date=datetime(2026, 8, 10),
         description="Pago",
         transaction_type="expense",
-        name_from=settings.USER_FULL_NAME,
+        name_from=TEST_USER_FULL_NAME,
         name_destination="BENEFICIARIO",
         status="PendingReview",
     )
@@ -72,7 +71,7 @@ def create_synthetic_screenshots(session, parsed) -> int:
                 date=movement.movement_date,
                 description="Comprobante Bre-B",
                 transaction_type="expense",
-                name_from=settings.USER_FULL_NAME,
+                name_from=TEST_USER_FULL_NAME,
                 name_destination=mask_name(movement.payee_name or "BENEFICIARIO"),
                 concept_raw="tr",
                 destination_key=movement.payee_key,

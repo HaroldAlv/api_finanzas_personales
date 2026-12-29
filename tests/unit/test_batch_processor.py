@@ -3,16 +3,26 @@
 import asyncio
 import hashlib
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 from sqlmodel import select
 
+from app.core.config import settings
 from app.models.financial import Account, BatchIngestion, Transaction
 from app.services.ai_extraction import ExtractionError, ExtractionResult
 from app.services.batch_processor import process_batch
 from tests.support.constants import TEST_TENANT
 
 pytestmark = pytest.mark.unit
+
+
+def _upload_file(name: str, content: bytes) -> Path:
+    root = Path(settings.UPLOAD_DIR)
+    root.mkdir(parents=True, exist_ok=True)
+    file_path = root / name
+    file_path.write_bytes(content)
+    return file_path
 
 
 def _batch(session, file_count: int = 1) -> BatchIngestion:
@@ -38,6 +48,7 @@ def _extraction(**overrides) -> ExtractionResult:
         name_from="Usuario de Prueba",
         description="arepa",
         transaction_type="expense",
+        payment_method="cash",
         destination_key="0092359624",
         destination_entity="Davivienda",
         cost=0.0,
@@ -53,13 +64,10 @@ def _extraction(**overrides) -> ExtractionResult:
     return ExtractionResult(**base)
 
 
-def test_process_batch_completes_and_creates_transactions(
-    session, tmp_path, monkeypatch
-):
+def test_process_batch_completes_and_creates_transactions(session, monkeypatch):
     batch = _batch(session)
     account_id = _account_id(session)
-    file_path = tmp_path / "comprobante.jpg"
-    file_path.write_bytes(b"contenido-jpeg")
+    file_path = _upload_file("comprobante.jpg", b"contenido-jpeg")
 
     async def fake_extract(*args, **kwargs):
         return _extraction()
@@ -89,16 +97,18 @@ def test_process_batch_completes_and_creates_transactions(
     assert tx.status == "PendingReview"
     assert tx.id_from_account == account_id
     assert tx.amount == 5000.0
+    assert tx.payment_method == "cash"
     assert tx.tenant_id == TEST_TENANT
+    assert tx.original_file_path is None
+    assert not file_path.exists()
 
 
 def test_process_batch_deduplicates_by_file_hash(
-    session, transaction_factory, tmp_path, monkeypatch
+    session, transaction_factory, monkeypatch
 ):
     batch = _batch(session)
     account_id = _account_id(session)
-    file_path = tmp_path / "duplicado.jpg"
-    file_path.write_bytes(b"mismo-archivo")
+    file_path = _upload_file("duplicado.jpg", b"mismo-archivo")
     file_hash = hashlib.sha256(b"mismo-archivo").hexdigest()
     existing = transaction_factory(source_hash=file_hash, tenant_id=TEST_TENANT)
     calls = []
@@ -125,15 +135,13 @@ def test_process_batch_deduplicates_by_file_hash(
     assert refreshed.total_failed == 0
     transactions = session.exec(select(Transaction)).all()
     assert [tx.id for tx in transactions] == [existing.id]
+    assert not file_path.exists()
 
 
-def test_process_batch_marks_failed_when_all_files_fail(
-    session, tmp_path, monkeypatch
-):
+def test_process_batch_marks_failed_when_all_files_fail(session, monkeypatch):
     batch = _batch(session)
     account_id = _account_id(session)
-    file_path = tmp_path / "roto.jpg"
-    file_path.write_bytes(b"contenido")
+    file_path = _upload_file("roto.jpg", b"contenido")
 
     async def fake_extract(*args, **kwargs):
         raise ExtractionError("no se pudo extraer")
@@ -154,17 +162,14 @@ def test_process_batch_marks_failed_when_all_files_fail(
     assert refreshed.total_processed == 0
     assert refreshed.total_failed == 1
     assert session.exec(select(Transaction)).all() == []
+    assert not file_path.exists()
 
 
-def test_process_batch_marks_partially_completed(
-    session, tmp_path, monkeypatch
-):
+def test_process_batch_marks_partially_completed(session, monkeypatch):
     batch = _batch(session, file_count=2)
     account_id = _account_id(session)
-    ok_file = tmp_path / "ok.jpg"
-    bad_file = tmp_path / "bad.jpg"
-    ok_file.write_bytes(b"ok")
-    bad_file.write_bytes(b"bad")
+    ok_file = _upload_file("ok.jpg", b"ok")
+    bad_file = _upload_file("bad.jpg", b"bad")
 
     async def fake_extract(path, *args, **kwargs):
         if str(path).endswith("bad.jpg"):
@@ -190,3 +195,5 @@ def test_process_batch_marks_partially_completed(
     assert refreshed.total_processed == 1
     assert refreshed.total_failed == 1
     assert len(session.exec(select(Transaction)).all()) == 1
+    assert not ok_file.exists()
+    assert not bad_file.exists()

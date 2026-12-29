@@ -280,7 +280,7 @@ def ensure_generic_categories(session: Session) -> List[Category]:
 
 Actualmente crea `Transaction` con `account_id` y `merchant`. Cambiar a:
 - `id_from_account` en lugar de `account_id`
-- `name_from = USER_FULL_NAME` (por defecto, el usuario es quien paga)
+- `name_from = DEFAULT_NAME_FROM` (`"No especificado"` si el comprobante no lo indica)
 - `name_destination` en lugar de `merchant`
 
 ---
@@ -373,7 +373,7 @@ CRUD completo:
 | `GET` | `/api/fixed-incomes/{id}` | Obtener |
 | `PATCH` | `/api/fixed-incomes/{id}` | Actualizar |
 | `DELETE` | `/api/fixed-incomes/{id}` | Soft delete |
-| `POST` | `/api/fixed-incomes/{id}/confirm-payment` | Confirmar pago → crear `FixedIncomePayment` + `Transaction` con `name_from = USER_FULL_NAME`, `name_destination = FixedIncome.name`, `id_destination_account = FixedIncome.id_destination_account` |
+| `POST` | `/api/fixed-incomes/{id}/confirm-payment` | Confirmar pago → crear `FixedIncomePayment` + `Transaction` con `name_from = DEFAULT_NAME_FROM`, `name_destination = FixedIncome.name`, `id_destination_account = FixedIncome.id_destination_account` |
 
 ---
 

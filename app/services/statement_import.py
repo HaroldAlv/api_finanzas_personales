@@ -19,7 +19,7 @@ from typing import Optional
 from sqlalchemy import delete
 from sqlmodel import Session, select
 
-from app.models.financial import Account
+from app.models.financial import Account, OWN_ACCOUNT_TYPES
 from app.models.reconciliation import BankMovement, BankStatement
 from app.services.statement_parser import ParsedStatement
 
@@ -50,11 +50,15 @@ def resolve_account_id(
     """Resuelve la cuenta destino de la importación."""
     if account_id is not None:
         account = session.get(Account, account_id)
-        if not account:
-            raise StatementImportError(f"La cuenta {account_id} no existe.")
+        if not account or account.type not in OWN_ACCOUNT_TYPES:
+            raise StatementImportError(
+                f"La cuenta {account_id} no existe o no es una cuenta propia."
+            )
         return account.id
 
-    accounts = session.exec(select(Account).where(Account.type == "bank")).all()
+    accounts = session.exec(
+        select(Account).where(Account.type == "bank")
+    ).all()
     hints = ACCOUNT_HINTS.get(parsed.source_format, ())
     for account in accounts:
         name = (account.name or "").lower()

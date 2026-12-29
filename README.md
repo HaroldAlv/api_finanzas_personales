@@ -14,8 +14,8 @@ del ecosistema Punto Kontable.
 | SQLite | Base de datos local (`app/data/personal_finances.db`) |
 | Alembic | Migraciones de esquema |
 | Pydantic v2 | DTOs de request/response |
-| OpenAI / Gemini / Ollama | Extracción de datos con IA |
-| MarkItDown + pdfplumber | Preprocesamiento de PDFs e imágenes |
+| OpenAI / NVIDIA NIM / Gemini / Ollama | Extracción de datos con IA |
+| MarkItDown + RapidOCR + pdfplumber | Preprocesamiento de PDFs e imágenes (OCR local) |
 | pytest / pytest-cov | Pruebas automatizadas y cobertura |
 
 ## Requisitos
@@ -43,7 +43,7 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-- Health check: <http://localhost:8000/ping>
+- Health check: <http://localhost:8000/ping> (alias: `/health`)
 - Swagger UI: <http://localhost:8000/docs>
 - OpenAPI: <http://localhost:8000/openapi.json>
 

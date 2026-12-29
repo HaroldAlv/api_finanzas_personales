@@ -29,6 +29,26 @@ def test_get_account_and_not_found(client):
     assert client.get("/accounts/999999").status_code == 404
 
 
+def test_list_accounts_never_returns_merchants(client, session):
+    from app.models.financial import Account
+
+    session.add(Account(name="Comercio legado", type="merchant"))
+    session.commit()
+
+    accounts = client.get("/accounts").json()
+
+    assert all(account["type"] != "merchant" for account in accounts)
+    assert "Comercio legado" not in {account["name"] for account in accounts}
+
+
+def test_create_account_rejects_merchant_type(client):
+    response = client.post(
+        "/accounts", json={"name": "No permitido", "type": "merchant"}
+    )
+
+    assert response.status_code == 422
+
+
 def test_create_account_default_and_custom_type(client):
     default_response = client.post("/accounts", json={"name": "Banco Falabella"})
     custom_response = client.post(

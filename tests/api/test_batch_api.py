@@ -1,8 +1,12 @@
 """Contrato HTTP del Módulo B: carga masiva y consulta de lotes."""
 
+from pathlib import Path
+
 import pytest
+from fastapi import HTTPException
 from sqlmodel import select
 
+from app.core.config import settings
 from app.models.financial import BatchIngestion
 from tests.support.constants import JPEG_BYTES, OTHER_TENANT, TEST_TENANT
 
@@ -76,6 +80,29 @@ def test_batch_ingest_validates_required_fields(client):
     response = client.post("/batch/ingest", data={"id_from_account": "1"})
 
     assert response.status_code == 422
+
+
+def test_batch_ingest_cleans_saved_files_when_upload_fails(client, monkeypatch):
+    import app.api.batch as batch_api
+
+    original_save = batch_api.save_upload_file
+    call_count = 0
+
+    async def flaky_save(upload_file, tenant_id):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 2:
+            raise HTTPException(status_code=400, detail="fallo simulado")
+        return await original_save(upload_file, tenant_id)
+
+    monkeypatch.setattr("app.api.batch.save_upload_file", flaky_save)
+
+    response = _upload(client, 2)
+
+    assert response.status_code == 400
+    root = Path(settings.UPLOAD_DIR)
+    uploaded_files = list(root.glob("*")) if root.exists() else []
+    assert uploaded_files == []
 
 
 def test_get_batch_returns_404_for_missing_and_other_tenant(

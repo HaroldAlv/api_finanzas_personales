@@ -22,6 +22,7 @@ def test_seed_is_idempotent():
 
     assert len(categories) == len(SEED_CATEGORIES)
     assert len(accounts) == len(SEED_ACCOUNTS)
+    assert all(account.type in {"bank", "digital_wallet", "cash"} for account in accounts)
     names = [c.name for c in categories]
     assert len(names) == len(set(names))
 

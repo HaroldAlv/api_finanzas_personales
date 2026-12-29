@@ -85,8 +85,9 @@ delete.
 **Efecto:** crea una `Transaction` con:
 
 - `transaction_type = "income"`
+- `payment_method = "bank_transfer"` (valor por defecto para ingresos fijos)
 - `description = "Pago de ingreso fijo: <name>"`
-- `name_from = USER_FULL_NAME`
+- `name_from = No especificado` (valor neutro por defecto)
 - `name_destination = <name>`
 - `id_destination_account = <cuenta del ingreso>`
 - `status = "Confirmed"`

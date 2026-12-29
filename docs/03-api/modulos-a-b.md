@@ -1,7 +1,7 @@
 # Módulos A y B — Transacciones y procesamiento por lotes
 
 > **Estado:** Vigente
-> **Última revisión:** 2026-12-15
+> **Última revisión:** 2026-12-23
 > **Código relacionado:** `app/api/transactions.py`, `app/api/batch.py`, `app/schemas/transaction.py`, `app/schemas/batch.py`
 
 Referencia para el frontend de los módulos de **Canal de Entrada Híbrido** (A) y
@@ -24,10 +24,11 @@ Crea una transacción directamente en estado `Confirmed` con origen `manual`.
 | `date` | datetime | Sí | Fecha del movimiento (ISO 8601) |
 | `description` | string | Sí | Descripción o concepto |
 | `transaction_type` | string | No | `expense` (default), `income`, `transfer` |
+| `payment_method` | string | Sí | `cash`, `debit_card`, `credit_card`, `bank_transfer`, `digital_wallet`, `other` |
 | `name_from` | string | Sí | Quien envía o paga |
 | `name_destination` | string | Sí | Quien recibe o cobra |
-| `id_from_account` | integer | No | FK opcional a `accounts` |
-| `id_destination_account` | integer | No | FK opcional a `accounts` |
+| `id_from_account` | integer | No | FK opcional a una cuenta propia (`bank`, `digital_wallet`, `cash`) |
+| `id_destination_account` | integer | No | FK opcional a una cuenta propia; solo para transferencias entre cuentas propias |
 | `category_id` | integer | No | FK opcional a `categories` |
 | `concept_raw` | string | No | Concepto tal como lo escribió el usuario |
 | `destination_key` | string | No | Llave, NIT, alias o cuenta destino |
@@ -35,7 +36,7 @@ Crea una transacción directamente en estado `Confirmed` con origen `manual`.
 | `cost` | number | No | Comisión o costo del movimiento |
 | `source_platform` | string | No | `bre_b`, `nequi`, `bancolombia`, `manual`, etc. |
 | `source_reference` | string | No | ID visible del comprobante |
-| `payee_id` | integer | No | FK lógica a un beneficiario |
+| `payee_id` | integer | No | FK lógica a un beneficiario/comercio del tenant (`/payees`) |
 
 ```json
 {
@@ -43,14 +44,17 @@ Crea una transacción directamente en estado `Confirmed` con origen `manual`.
   "date": "2026-06-24T00:00:00",
   "description": "Compra semanal",
   "transaction_type": "expense",
-  "name_from": "Harold Aguilar",
+  "payment_method": "debit_card",
+  "name_from": "Usuario Ejemplo",
   "name_destination": "Supermercado X",
   "id_from_account": 1,
-  "id_destination_account": 17,
+  "payee_id": 3,
   "category_id": 5
 }
 ```
 
+- **Errores `400`:** `id_from_account`/`id_destination_account` no es una cuenta
+  propia, o `payee_id` no pertenece al tenant.
 - **Respuesta `200 OK`:** `TransactionResponse` (ver sección 3).
 
 ### 1.2 Smart Ingestion (extracción con IA)
@@ -78,7 +82,8 @@ Sube un archivo y la IA extrae los datos. La transacción se guarda en estado
     "date": "2026-06-23T00:00:00",
     "description": "Almuerzo",
     "transaction_type": "expense",
-    "name_from": "Harold Aguilar",
+    "payment_method": "bank_transfer",
+    "name_from": "Usuario Ejemplo",
     "name_destination": "Restaurante Y",
     "status": "PendingReview",
     "source": "smart_ingestion",
@@ -94,6 +99,14 @@ Sube un archivo y la IA extrae los datos. La transacción se guarda en estado
   "deduplicated": false
 }
 ```
+
+La IA también infiere `payment_method` (`cash`, `debit_card`, `credit_card`,
+`bank_transfer`, `digital_wallet`, `other`) y el backend lo valida antes de
+guardarlo. En Smart Ingestion y carga masiva, las transferencias desde celular
+(incluidas Nequi/Daviplata) se guardan como `bank_transfer`; si el medio no es
+claro o el modelo devuelve `digital_wallet`/`other`, también se usa
+`bank_transfer` como valor por defecto. El usuario puede ajustarlo luego en
+revisión/edición.
 
 **Deduplicación:** si el mismo archivo ya fue procesado (hash SHA-256) o si la
 referencia del comprobante (`source_reference`) ya existe para el tenant, se
@@ -115,6 +128,29 @@ a la IA.
   - `status` (opcional): `PendingReview`, `Confirmed`, `ExtractionFailed`.
 
 Devuelve solo transacciones activas del tenant.
+
+### 1.3.1 Buscar candidatos para conciliación manual
+
+- **Método:** `GET`
+- **Ruta:** `/transactions/candidates`
+- **Query params:**
+  - `transaction_type` (obligatorio): `expense` o `income` (según la dirección del movimiento).
+  - `amount_min`, `amount_max` (opcionales): rango de monto en COP. `400` si `amount_min > amount_max`.
+  - `date_from`, `date_to` (opcionales): rango de fechas calendario `YYYY-MM-DD`, inclusivo por día. `400` si `date_from > date_to`.
+  - `q` (opcional): búsqueda textual insensible a mayúsculas en descripción, origen, destino, concepto, llave y entidad destino.
+  - `limit` (opcional, por defecto `10`, máximo `50`) y `offset` (opcional, por defecto `0`): paginación.
+- **Respuesta:**
+
+```json
+{
+  "items": [],
+  "total": 0,
+  "limit": 10,
+  "offset": 0
+}
+```
+
+Solo incluye transacciones activas del tenant. Ordena por fecha descendente y luego por ID descendente.
 
 ### 1.4 Obtener transacción
 
@@ -158,7 +194,7 @@ inmediatamente.
 
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
-| `id_from_account` | integer | Sí | Cuenta de origen por defecto |
+| `id_from_account` | integer | Sí | Cuenta propia de origen por defecto |
 | `files` | archivos | Sí | Hasta 10 archivos PNG, JPEG o PDF (máx. 10 MB cada uno) |
 
 - **Respuesta `200 OK`:**
@@ -207,12 +243,13 @@ nueva transacción y cuentan como procesados.
 | `date` | datetime | Fecha |
 | `description` | string | Descripción |
 | `transaction_type` | string | `expense`, `income`, `transfer` |
+| `payment_method` | string | `cash`, `debit_card`, `credit_card`, `bank_transfer`, `digital_wallet`, `other` |
 | `name_from` | string | Origen (texto) |
 | `name_destination` | string | Destino (texto) |
 | `status` | string | `PendingReview`, `Confirmed`, `ExtractionFailed` |
 | `source` | string | `manual`, `smart_ingestion`, `bulk` |
-| `id_from_account` | integer\|null | FK origen |
-| `id_destination_account` | integer\|null | FK destino |
+| `id_from_account` | integer\|null | FK origen (cuenta propia) |
+| `id_destination_account` | integer\|null | FK destino (cuenta propia; solo transferencias internas) |
 | `category_id` | integer\|null | FK categoría |
 | `batch_id` | integer\|null | Lote asociado |
 | `is_active` | boolean | Soft delete |
@@ -222,6 +259,6 @@ nueva transacción y cuentan como procesados.
 | `cost` | number\|null | Costo o comisión |
 | `source_platform` | string\|null | Plataforma de origen |
 | `source_reference` | string\|null | Referencia del comprobante |
-| `payee_id` | integer\|null | Beneficiario |
+| `payee_id` | integer\|null | Beneficiario/comercio (`/payees`) |
 | `extraction_confidence` | number\|null | Confianza de la IA |
 | `reconciliation_status` | string\|null | `unmatched`, `matched`, `manual`, `ignored` |

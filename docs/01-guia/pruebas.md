@@ -82,9 +82,9 @@ tests/
 - `DATABASE_URL` apunta a un SQLite temporal en `%TEMP%`.
 - `UPLOAD_DIR` apunta a un directorio temporal que se limpia antes de cada prueba.
 - `USE_MARKITDOWN=False`, las claves de IA se vacían, `AI_PROVIDER=openai`,
-  `JWT_SECRET_KEY` usa una clave de prueba de más de 32 bytes,
-  `USER_FULL_NAME=Usuario de Prueba` y `OWN_ACCOUNT_KEYS` usan valores
-  deterministas para no depender del `.env` local.
+  `JWT_SECRET_KEY` usa una clave de prueba de más de 32 bytes y
+  `OWN_ACCOUNT_KEYS` usa un valor determinista para no depender del `.env`
+  local.
 - `STATEMENT_PASSWORD` no se sobreescribe: solo las pruebas de junio lo necesitan
   y lo toman del `.env`.
 - El esquema se crea con `SQLModel.metadata.create_all` y se ejecuta el seed una

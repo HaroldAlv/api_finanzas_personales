@@ -3,8 +3,8 @@
 import pytest
 from sqlmodel import select
 
-from app.core.config import settings
 from app.models.financial import Account, FixedIncomePayment, Transaction
+from app.services.ai_extraction import DEFAULT_NAME_FROM
 from tests.support.constants import OTHER_TENANT, TEST_TENANT
 
 pytestmark = pytest.mark.api
@@ -136,9 +136,10 @@ def test_confirm_payment_creates_transaction_and_payment(client, session):
     assert tx_response.status_code == 200
     tx = tx_response.json()
     assert tx["transaction_type"] == "income"
+    assert tx["payment_method"] == "bank_transfer"
     assert tx["status"] == "Confirmed"
     assert tx["description"] == "Pago de ingreso fijo: Salario"
-    assert tx["name_from"] == settings.USER_FULL_NAME
+    assert tx["name_from"] == DEFAULT_NAME_FROM
     assert tx["name_destination"] == "Salario"
     assert tx["amount"] == 4_500_000
     assert tx["date"].startswith("2026-06-30T00:00:00")

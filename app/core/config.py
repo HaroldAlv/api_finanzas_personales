@@ -6,10 +6,6 @@ _BASE_DIR = Path(__file__).resolve().parent.parent.parent
 _ENV_PATH = _BASE_DIR / ".env"
 
 class Settings(BaseSettings):
-    # App Settings
-    USER_FULL_NAME: str = "Harold Andrés Aguilar Beltrán"
-    USER_ACCOUNT_NUMBER: str = "24103557076"
-
     # JWT Settings (Shared with API Gateway)
     JWT_SECRET_KEY: str = ""  # Set via .env
     JWT_ALGORITHM: str = "HS256"
@@ -18,10 +14,15 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./app/data/personal_finances.db"
     
     # AI Settings
-    AI_PROVIDER: str = "openai"       # "openai" | "ollama" | "gemini"
+    #AI_PROVIDER: str = "openai"       # "openai" | "nvidia" | "ollama" | "gemini"
+    AI_PROVIDER: str = "nvidia"       # "openai" | "nvidia" | "ollama" | "gemini"
 
     OPENAI_API_KEY: str = ""  # Set via .env
     OPENAI_MODEL: str = "gpt-4o-mini"
+    NVIDIA_API_KEY: str = ""  # Set via .env
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
+    NVIDIA_MODEL: str = "nvidia/nemotron-3-ultra-550b-a55b"
+    NVIDIA_VISION_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "llava"
     GEMINI_MODEL: str = "gemini-3.1-flash-lite"

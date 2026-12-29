@@ -6,6 +6,11 @@ from sqlmodel import SQLModel, Field, Relationship
 from app.models.base import TenantBaseModel
 
 
+# Tipos de cuenta que representan cuentas propias del usuario. Los comercios
+# y demás beneficiarios viven en la tabla ``payee``.
+OWN_ACCOUNT_TYPES = ("bank", "digital_wallet", "cash")
+
+
 # ── Global tables (no tenant_id, no is_active) ──────────────────────────
 
 class Category(SQLModel, table=True):
@@ -24,7 +29,7 @@ class Category(SQLModel, table=True):
 class Account(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str = Field(index=True)
-    type: str = Field(default="bank", description="bank, digital_wallet, cash, merchant")
+    type: str = Field(default="bank", description="bank, digital_wallet, cash")
 
     transactions_from: List["Transaction"] = Relationship(
         back_populates="account_from",
@@ -61,6 +66,11 @@ class Transaction(TenantBaseModel, table=True):
     date: NaiveDatetime
     description: str                                            # Required (primary field)
     transaction_type: str = Field(default="expense")            # expense, income, transfer
+    payment_method: str = Field(
+        default="other",
+        index=True,
+        description="cash | debit_card | credit_card | bank_transfer | digital_wallet | other",
+    )
     name_from: str                                              # Who sends (text)
     name_destination: str                                       # Who receives (text)
     source: str = Field(default="manual")                       # manual, smart_ingestion, bulk
@@ -77,7 +87,7 @@ class Transaction(TenantBaseModel, table=True):
     source_hash: Optional[str] = Field(default=None, index=True, description="SHA-256 del archivo de origen (dedup)")
     payee_id: Optional[int] = Field(
         default=None,
-        description="FK lógica a payee.id (SQLite no la aplica a nivel de motor)",
+        description="FK lógica a payee.id (validada por tenant en la API)",
     )
     extraction_confidence: Optional[float] = Field(default=None)
     raw_extraction: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))

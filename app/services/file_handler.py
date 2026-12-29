@@ -1,9 +1,16 @@
 import hashlib
+import logging
 import os
 import uuid
+from pathlib import Path
+from typing import Optional
+
 import aiofiles
-from fastapi import UploadFile, HTTPException
+from fastapi import HTTPException, UploadFile
+
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "application/pdf"}
 
@@ -60,3 +67,25 @@ async def save_upload_file(upload_file: UploadFile, tenant_id: str) -> str:
         await out_file.write(content)
         
     return file_path
+
+
+def remove_upload_file(file_path: Optional[str]) -> None:
+    """Elimina un archivo temporal de ``UPLOAD_DIR`` sin romper el flujo.
+
+    Solo borra rutas que estén dentro de ``settings.UPLOAD_DIR`` para evitar
+    eliminar archivos arbitrarios por un error de configuración o de datos.
+    """
+    if not file_path:
+        return
+
+    try:
+        upload_root = Path(settings.UPLOAD_DIR).resolve()
+        candidate = Path(file_path).resolve()
+        if candidate == upload_root or upload_root not in candidate.parents:
+            logger.warning(
+                "No se eliminó un archivo fuera de UPLOAD_DIR: %s", file_path
+            )
+            return
+        candidate.unlink(missing_ok=True)
+    except OSError as exc:
+        logger.warning("No se pudo eliminar el archivo temporal %s: %s", file_path, exc)

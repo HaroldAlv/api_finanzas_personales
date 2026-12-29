@@ -46,7 +46,8 @@ app/db/migrations/
     ├── 46b83890e6eb_initial_schema_v2.py
     ├── 9a019dcffc7e_remove_balance_from_account.py
     ├── c3a7f1b2d4e8_modulo_c_reconciliation_infrastructure.py
-    └── 4d8e2f6a1b9c_bankstatement_source_hash.py
+    ├── 4d8e2f6a1b9c_bankstatement_source_hash.py
+    └── b7c8d9e0f1a2_payment_method_and_merchant_separation.py
 ```
 
 `app/db/migrations/env.py` importa `app.models` para registrar todas las tablas
@@ -61,6 +62,7 @@ columnas funcionen en SQLite.
 | `9a019dcffc7e` | Elimina `balance` de `account` |
 | `c3a7f1b2d4e8` | Infraestructura del Módulo C: beneficiarios, memoria de conceptos, extractos y movimientos |
 | `4d8e2f6a1b9c` | Agrega `source_hash` a `bankstatement` |
+| `b7c8d9e0f1a2` | Agrega `payment_method` obligatorio a `transaction` y migra cuentas `merchant` a `payee` |
 
 ## 5. Flujo de trabajo
 
@@ -149,9 +151,9 @@ Requiere un proveedor de IA configurado en `.env`.
 
 | Tabla | Ámbito | Columnas clave |
 |---|---|---|
-| `account` | Global | `id`, `name`, `type` |
+| `account` | Global | `id`, `name`, `type` (`bank`, `digital_wallet`, `cash`) |
 | `category` | Global | `id`, `name`, `description`, `type` |
-| `transaction` | Tenant | `id`, `amount`, `date`, `description`, `transaction_type`, `name_from`, `name_destination`, `source`, `status`, `id_from_account`, `id_destination_account`, `category_id`, `batch_id`, `tenant_id`, `is_active` |
+| `transaction` | Tenant | `id`, `amount`, `date`, `description`, `transaction_type`, `payment_method`, `name_from`, `name_destination`, `source`, `status`, `id_from_account`, `id_destination_account`, `payee_id`, `category_id`, `batch_id`, `tenant_id`, `is_active` |
 | `batchingestion` | Tenant | `id`, `status`, `file_count`, `total_processed`, `total_failed`, `tenant_id`, `is_active` |
 | `debt` | Tenant | `id`, `name`, `cutoff_day`, `due_day`, `tenant_id`, `is_active` |
 | `fixedincome` | Tenant | `id`, `name`, `amount`, `frequency`, `payment_day`, `id_destination_account`, `tenant_id`, `is_active` |

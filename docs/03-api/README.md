@@ -19,7 +19,8 @@ El microservicio expone sus routers **sin** el prefijo `/api`:
 | Extractos | `/statements` |
 | Deudas | `/debts` |
 | Ingresos fijos | `/fixed-incomes` |
-| Cuentas | `/accounts` |
+| Cuentas propias | `/accounts` |
+| Beneficiarios/comercios | `/payees` |
 | Categorías | `/categories` |
 | Health check | `/ping` |
 | Health check autenticado | `/api/secure-ping` |
@@ -96,4 +97,5 @@ Formato de error estándar de FastAPI:
 | [Módulo C](modulo-c-conciliacion.md) | Extractos, movimientos y conciliación bancaria |
 | [Deudas](deudas.md) | CRUD de deudas y obligaciones |
 | [Ingresos fijos](ingresos-fijos.md) | Configuración y confirmación de pagos |
-| [Cuentas y categorías](catalogos.md) | Catálogos globales |
+| [Cuentas, beneficiarios y categorías](catalogos.md) | Cuentas propias, comercios (`/payees`) y categorías |
+| [Instrucciones frontend](instrucciones-frontend-medio-pago-y-comercios.md) | Cambios requeridos en el frontend para medio de pago y comercios |

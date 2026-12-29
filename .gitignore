@@ -28,6 +28,9 @@ __pycache__/
 # Archivos subidos (comprobantes personales)
 app/data/uploads/
 
+# Modelos descargados (OCR)
+app/data/models/
+
 # PyInstaller
 dist/
 build/

@@ -4,7 +4,7 @@ from typing import List
 
 from app.db.database import get_session
 from app.core.security import get_tenant_id
-from app.models.financial import Account
+from app.models.financial import Account, OWN_ACCOUNT_TYPES
 from app.schemas.account import AccountCreate, AccountResponse
 
 router = APIRouter(prefix="/accounts", tags=["Accounts"])
@@ -15,7 +15,10 @@ def get_accounts(
     session: Session = Depends(get_session),
     tenant_id: str = Depends(get_tenant_id),
 ):
-    accounts = session.exec(select(Account)).all()
+    """Devuelve únicamente cuentas propias (bancos, billeteras, efectivo)."""
+    accounts = session.exec(
+        select(Account).where(Account.type.in_(OWN_ACCOUNT_TYPES))
+    ).all()
     return accounts
 
 
@@ -26,7 +29,7 @@ def get_account(
     tenant_id: str = Depends(get_tenant_id),
 ):
     account = session.get(Account, account_id)
-    if not account:
+    if not account or account.type not in OWN_ACCOUNT_TYPES:
         raise HTTPException(status_code=404, detail="Cuenta no encontrada")
     return account
 
@@ -37,7 +40,7 @@ def create_account(
     session: Session = Depends(get_session),
     tenant_id: str = Depends(get_tenant_id),
 ):
-    new_account = Account(name=account_in.name, type=account_in.type)
+    new_account = Account(name=account_in.name, type=account_in.type.value)
     session.add(new_account)
     session.commit()
     session.refresh(new_account)
